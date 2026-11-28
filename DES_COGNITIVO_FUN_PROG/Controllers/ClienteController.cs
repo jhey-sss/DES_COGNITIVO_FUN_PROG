@@ -43,9 +43,9 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaActual"] = buscar;
 
             //enviamos la peticion a la base de datos a traves del metodo asincronico implementado
-            var ClientesFiltrados = await consulta.ToListAsync();
+            var ClientesFiltrados = await consulta.OrderByDescending(c => c.IdCliente).ToListAsync(); //ordena los datos de manera descendente, el cliente mas reciente primero, y el mas antiguo al final
 
-            
+
             return View(ClientesFiltrados); // aqui se manda los clientes de la base de datos a la vista index de este controlador
             
         

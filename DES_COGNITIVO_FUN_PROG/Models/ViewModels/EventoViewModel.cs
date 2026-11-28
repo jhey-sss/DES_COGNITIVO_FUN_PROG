@@ -25,11 +25,11 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         // los limites se leen siempre con punto decimal, sin importar la cultura del servidor
         [Required(ErrorMessage = "El presupuesto es obligatorio.")]
         [Range(typeof(decimal), "0.01", "10000000.00",
-            ParseLimitsInInvariantCulture = true,
-            ConvertValueInInvariantCulture = true,
-            ErrorMessage = "El presupuesto debe ser mayor a 0 y no puede superar 10,000,000.00.")]
+        ParseLimitsInInvariantCulture = true,
+        ConvertValueInInvariantCulture = true,
+        ErrorMessage = "El presupuesto debe ser mayor a 0 y no puede superar los 10,000,000.00.")]
         [DataType(DataType.Currency)]
-        public decimal? Presupuesto { get; set; } // Agregado ?
+        public decimal? Presupuesto { get; set; }
 
         [Required(ErrorMessage = "La fecha del evento es obligatoria.")]
         [DataType(DataType.Date)]
@@ -60,11 +60,11 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         // ---------------- MESAS DEL EVENTO ----------------
 
         // atajo para generar bloques de mesas: cuantas mesas y cuantos invitados caben en cada una
-        [Range(0, 300, ErrorMessage = "La cantidad de mesas debe estar entre 0 y 300.")]
+        [Range(0, 40, ErrorMessage = "La cantidad de mesas debe estar entre 0 y 40.")]
         [Display(Name = "Cantidad de mesas")]
         public int? CantidadMesas { get; set; }
 
-        [Range(1, 100, ErrorMessage = "Los invitados por mesa deben estar entre 1 y 100.")]
+        [Range(1, 12, ErrorMessage = "Los invitados por mesa deben estar entre 1 y 12.")]
         [Display(Name = "Invitados por mesa")]
         public int? CapacidadPorMesa { get; set; }
 

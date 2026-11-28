@@ -26,20 +26,21 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
 
         // letras (con tildes y ñ) separadas por un espacio, un guion o un apostrofe
         [Required(AllowEmptyStrings = false, ErrorMessage = "Los nombres son obligatorios.")]
-        [StringLength(100, MinimumLength = 3, ErrorMessage = "Los nombres deben tener entre 3 y 100 caracteres.")]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "Los nombres deben tener entre 3 y 50 caracteres.")]
         [RegularExpression(@"^\p{L}+(?:[ '’-]\p{L}+)*$", ErrorMessage = "Los nombres solo pueden contener letras y un espacio entre palabras. No se permiten números, caracteres especiales ni espacios innecesarios.")]
         public string Nombres { get; set; } = null!;
 
         [Required(AllowEmptyStrings = false, ErrorMessage = "El DNI es obligatorio.")]
-        [StringLength(20, MinimumLength = 8, ErrorMessage = "El documento debe tener entre 8 y 20 dígitos.")]
-        [RegularExpression(@"^[0-9]{8,20}$", ErrorMessage = "El DNI solo puede contener números, sin letras, espacios ni caracteres especiales.")]
+        [StringLength(8, MinimumLength = 8, ErrorMessage = "El documento debe tener entre 8 dígitos.")]
+        [RegularExpression(@"^[0-9]{8}$", ErrorMessage = "El DNI solo puede contener números, sin letras, espacios ni caracteres especiales.")]
         [Display(Name = "DNI")]
         public string DNI { get; set; } = null!;
 
         [Required(AllowEmptyStrings = false, ErrorMessage = "El correo electrónico es obligatorio.")]
         [StringLength(100, ErrorMessage = "El correo no puede exceder los 100 caracteres.")]
         [EmailAddress(ErrorMessage = "Ingrese un formato de correo electrónico válido.")]
-        [RegularExpression(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", ErrorMessage = "Ingrese un correo válido y sin espacios.")]
+        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]{5,}(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$", ErrorMessage = "Ingrese un correo válido. El dominio debe tener como mínimo 5 caracteres y una extensión válida, sin espacios ni caracteres especiales no permitidos.")]
+
         [Display(Name = "Correo electrónico")]
         public string Correo { get; set; } = null!;
 
@@ -83,8 +84,8 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         public int IdEvento { get; set; }
 
         [Required(AllowEmptyStrings = false, ErrorMessage = "Por favor ingrese su número de documento (DNI).")]
-        [StringLength(20, MinimumLength = 8, ErrorMessage = "El DNI debe contener entre 8 y 20 dígitos.")]
-        [RegularExpression(@"^[0-9]{8,20}$", ErrorMessage = "El DNI solo puede contener números, sin letras, espacios ni caracteres especiales.")]
+        [StringLength(8, MinimumLength = 8, ErrorMessage = "El DNI debe contener 8 dígitos.")]
+        [RegularExpression(@"^[0-9]{8}$", ErrorMessage = "El DNI solo puede contener números, sin letras, espacios ni caracteres especiales.")]
         [Display(Name = "Número de Documento")]
         public string DNI { get; set; } = null!;
     }

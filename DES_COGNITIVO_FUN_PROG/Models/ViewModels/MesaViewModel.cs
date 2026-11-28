@@ -12,12 +12,12 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         public int IdEvento { get; set; }
 
         [Required(ErrorMessage = "El número de mesa es obligatorio.")]
-        [Range(1, 999, ErrorMessage = "El número de la mesa debe ser mayor a 0.")]
+        [Range(1, 40, ErrorMessage = "El número de la mesa debe ser mayor a 0.")]
         [Display(Name = "Número de Mesa")]
         public int NumeroMesa { get; set; }
 
         [Required(ErrorMessage = "La capacidad es obligatoria.")]
-        [Range(1, 100, ErrorMessage = "La capacidad debe ser entre 1 y 100 personas.")]
+        [Range(1, 12, ErrorMessage = "La capacidad debe ser entre 1 y 12 personas.")]
         public int Capacidad { get; set; }
 
         [StringLength(100, ErrorMessage = "El nombre de la mesa no puede superar los 100 caracteres.")]

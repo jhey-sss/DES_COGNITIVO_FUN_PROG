@@ -60,7 +60,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaEventos"] = buscar;
 
             //el metodo tolistasync pide en una lista los datos que se pide a la bd, se pide al final luego de empaquetar todo lo que deceamos pedir
-            var BuscarEvetos = await eventos.ToListAsync();
+            var BuscarEvetos = await eventos.OrderByDescending(e => e.IdEvento).ToListAsync(); // ordena los datos de manera descendente, el evento mas reciente primero, y el mas antiguo al final
 
             return View(BuscarEvetos);
         }
@@ -84,7 +84,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaActual"] = buscar;
 
             //enviamos la peticion a la base de datos a traves del metodo asincronico implementado
-            var EventosFiltrados = await consulta.ToListAsync();
+            var EventosFiltrados = await consulta.OrderByDescending(e => e.IdEvento).ToListAsync();
 
 
             //aqui creamos el archivo
