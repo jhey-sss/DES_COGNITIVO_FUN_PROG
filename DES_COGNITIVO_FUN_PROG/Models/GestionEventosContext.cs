@@ -27,9 +27,7 @@ public partial class GestionEventosContext : DbContext
 
     public virtual DbSet<Mesa> Mesas { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=GestionEventos;Integrated Security=True;TrustServerCertificate=True;");
+    public virtual DbSet<PlanoMesa> PlanoMesas { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -168,6 +166,36 @@ public partial class GestionEventosContext : DbContext
                 .HasForeignKey(d => d.IdEvento)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Mesa_Evento");
+        });
+
+        modelBuilder.Entity<PlanoMesa>(entity =>
+        {
+            entity.HasKey(e => e.IdPlanoMesa);
+
+            entity.ToTable("PlanoMesa");
+
+            // una mesa tiene un solo registro de plano
+            entity.HasIndex(e => e.IdMesa, "UQ_PlanoMesa_IdMesa").IsUnique();
+
+            entity.Property(e => e.PosX).HasColumnType("decimal(6, 2)");
+            entity.Property(e => e.PosY).HasColumnType("decimal(6, 2)");
+            entity.Property(e => e.Forma)
+                .HasMaxLength(15)
+                .IsUnicode(false);
+            entity.Property(e => e.ColorMantelNombre).HasMaxLength(50);
+            entity.Property(e => e.ColorMantelHex)
+                .HasMaxLength(7)
+                .IsUnicode(false);
+            entity.Property(e => e.ColorServilletaNombre).HasMaxLength(50);
+            entity.Property(e => e.ColorServilletaHex)
+                .HasMaxLength(7)
+                .IsUnicode(false);
+            entity.Property(e => e.FechaActualizacion).HasPrecision(0);
+
+            entity.HasOne(d => d.IdMesaNavigation).WithOne(p => p.PlanoMesa)
+                .HasForeignKey<PlanoMesa>(d => d.IdMesa)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_PlanoMesa_Mesa");
         });
 
         OnModelCreatingPartial(modelBuilder);

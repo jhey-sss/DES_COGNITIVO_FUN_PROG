@@ -63,6 +63,9 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="btn-group" role="group">
+                                            <a asp-controller="PlanoMesas" asp-action="Index" asp-route-idEvento="@evento.IdEvento" class="btn btn-outline-secondary btn-sm" title="Ver plano de mesas">
+                                                Plano
+                                            </a>
                                             <a asp-action="Edit" asp-route-id="@evento.IdEvento" class="btn btn-outline-primary btn-sm" title="Editar">
                                                 Editar
                                             </a>
