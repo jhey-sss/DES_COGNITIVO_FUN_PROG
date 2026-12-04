@@ -19,6 +19,13 @@
         <dd class="col-sm-9">@Html.DisplayFor(model => model.Capacidad)</dd>
     </dl>
 
+    @if (ViewBag.InvitadosEnMesa != null && (int)ViewBag.InvitadosEnMesa > 0)
+    {
+        <div class="alert alert-warning">
+            Esta mesa tiene @ViewBag.InvitadosEnMesa invitado(s) sentado(s). Al desactivarla quedarán "sin mesa".
+        </div>
+    }
+
     <form asp-action="Delete">
         <input type="hidden" asp-for="IdMesa" />
         <input type="submit" value="Desactivar Mesa" class="btn btn-danger" />

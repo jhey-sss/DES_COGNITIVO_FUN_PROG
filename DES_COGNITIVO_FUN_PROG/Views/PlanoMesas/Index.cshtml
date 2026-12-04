@@ -1,0 +1,112 @@
+﻿@model DES_COGNITIVO_FUN_PROG.Models.ViewModels.PlanoMesasViewModel
+
+@{
+    ViewData["Title"] = "Plano de mesas";
+
+    // datos del evento y sus mesas que usa wwwroot/js/plano-mesas.js
+    var configuracion = new
+    {
+        idEvento = Model.IdEvento,
+        nombreEvento = Model.NombreEvento,
+        codigoEvento = Model.CodigoEvento,
+        fecha = Model.FechaEvento?.ToString("dd/MM/yyyy"),
+        lugar = Model.LugarEvento,
+        urls = new
+        {
+            guardar = Url.Action("Guardar", "PlanoMesas"),
+            crear = Url.Action("CrearMesa", "PlanoMesas"),
+            actualizar = Url.Action("ActualizarMesa", "PlanoMesas"),
+            eliminar = Url.Action("EliminarMesa", "PlanoMesas")
+        },
+        mesas = Model.Mesas
+    };
+}
+
+<link rel="stylesheet" href="~/css/plano-mesas.css" asp-append-version="true" />
+
+<div class="mb-3">
+    <h2 class="fw-bold mb-1" style="color: #d81b60;">Plano de mesas</h2>
+    <p class="text-muted mb-0">Distribución gráfica de las mesas de cada evento: arrástralas, edítalas, agrégalas o elimínalas, y elige el color de mantel y servilletas.</p>
+</div>
+
+@if (!Model.Eventos.Any() || Model.IdEvento == null)
+{
+    <div class="alert alert-light border text-center p-4">
+        No hay eventos activos todavía. Crea un evento desde
+        <a asp-controller="Evento" asp-action="Create">Eventos</a> para poder armar su plano de mesas.
+    </div>
+}
+else
+{
+    <!-- SELECTOR DE EVENTO: cada evento tiene su propio plano con sus propias mesas -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="idEvento" class="form-label fw-bold mb-1">Evento</label>
+                    <select id="idEvento" name="idEvento" class="form-select" onchange="this.form.submit()">
+                        @foreach (var e in Model.Eventos)
+                        {
+                            <option value="@e.IdEvento" selected="@(e.IdEvento == Model.IdEvento)">@(e.Nombre + " (" + e.Fecha.ToString("dd/MM/yyyy") + ") - " + e.CodigoEvento)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+                    <a asp-controller="Evento" asp-action="Edit" asp-route-id="@Model.IdEvento" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil-square"></i> Editar evento</a>
+                    <a asp-controller="Invitado" asp-action="PorEvento" asp-route-idEvento="@Model.IdEvento" class="btn btn-outline-secondary btn-sm"><i class="bi bi-people"></i> Invitados del evento</a>
+                </div>
+            </form>
+            <div class="small text-muted mt-2">
+                <i class="bi bi-calendar-event"></i> @(Model.FechaEvento?.ToString("dd/MM/yyyy"))
+                &nbsp;·&nbsp; <i class="bi bi-geo-alt"></i> @Model.LugarEvento
+            </div>
+        </div>
+    </div>
+
+    <div id="plano">
+        @Html.AntiForgeryToken()
+
+        <div id="pm-aviso" class="pm-aviso d-none" role="alert"></div>
+
+        <div class="pm-toolbar">
+            <button type="button" class="btn-add" id="addRound"><i class="bi bi-plus-circle"></i> Mesa redonda</button>
+            <button type="button" class="btn-add" id="addRect"><i class="bi bi-plus-circle"></i> Mesa rectangular</button>
+            <button type="button" class="btn-danger" id="delTop" disabled><i class="bi bi-trash"></i> Eliminar mesa</button>
+            <button type="button" class="btn-ghost" id="reset"><i class="bi bi-arrow-repeat"></i> Reorganizar</button>
+            <button type="button" class="btn-export" id="exportPng"><i class="bi bi-image"></i> Imagen</button>
+            <button type="button" class="btn-export" id="exportPdf"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+            <span class="pm-count" id="count"></span>
+            <span class="pm-estado" id="pm-estado"></span>
+        </div>
+
+        <div class="pm-layout">
+            <div class="venue-wrap">
+                <div class="venue" id="venue">
+                    <div class="zone stage"><span>Escenario</span></div>
+                    <div class="zone dance"><span>Pista de baile</span></div>
+                    <div class="zone bar"><span>Bar</span></div>
+                    <div class="zone snacks"><span>Bocaditos</span></div>
+                    <div id="cols"></div>
+                    <div id="tables"></div>
+                </div>
+            </div>
+
+            <aside class="pm-panel" id="panel"></aside>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.IdEvento != null)
+    {
+        @* librerias para exportar a imagen (html2canvas) y a PDF (jsPDF), se cargan desde cdnjs *@
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+        <script>
+            // datos del evento y sus mesas para wwwroot/js/plano-mesas.js
+            window.PLANO_CONFIG = @Json.Serialize(configuracion);
+        </script>
+        <script src="~/js/plano-mesas.js" asp-append-version="true"></script>
+    }
+}

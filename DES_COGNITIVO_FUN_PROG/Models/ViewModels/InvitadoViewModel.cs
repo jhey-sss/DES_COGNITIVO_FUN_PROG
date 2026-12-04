@@ -14,17 +14,20 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         public int IdInvitado { get; set; }
 
         [Required(ErrorMessage = "Debe seleccionar un evento.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un evento válido.")]
         [Display(Name = "Evento")]
         public int IdEvento { get; set; }
 
+        // la mesa es opcional (tambien se puede importar un invitado sin mesa), si se elige una el controlador comprueba evento y cupo
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una mesa válida.")]
         [Display(Name = "Mesa Asignada")]
         public int? IdMesa { get; set; }
 
-        [Required(ErrorMessage = "Los nombres son obligatorios.")]
+        [Required(AllowEmptyStrings = false, ErrorMessage = "Los nombres son obligatorios.")]
         [StringLength(100, MinimumLength = 3, ErrorMessage = "Los nombres deben tener entre 3 y 100 caracteres.")]
         public string Nombres { get; set; } = null!;
 
-        [Required(ErrorMessage = "El DNI es obligatorio.")]
+        [Required(AllowEmptyStrings = false, ErrorMessage = "El DNI es obligatorio.")]
         [StringLength(20, MinimumLength = 8, ErrorMessage = "El documento debe tener entre 8 y 20 caracteres.")]
         [RegularExpression(@"^[0-9A-Za-z]+$", ErrorMessage = "Solo letras y números permitidos.")]
         public string DNI { get; set; } = null!;
@@ -60,16 +63,19 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
     //plantiulla para el formularioo del cliente, esto si es visinle por el invitado, para realizar su registro
     public class BuscarInvitacionViewModel
     {
+        [Range(1, int.MaxValue, ErrorMessage = "El evento seleccionado no es válido.")]
         public int IdEvento { get; set; }
 
-        [Required(ErrorMessage = "Por favor ingrese su número de documento (DNI).")]
-        [StringLength(20, ErrorMessage = "El DNI no puede ser mayor a 20 caracteres.")]
+        [Required(AllowEmptyStrings = false, ErrorMessage = "Por favor ingrese su número de documento (DNI).")]
+        [StringLength(20, MinimumLength = 8, ErrorMessage = "El DNI debe contener entre 8 y 20 caracteres.")]
+        [RegularExpression(@"^[0-9A-Za-z]+$", ErrorMessage = "El DNI solo puede contener letras y números, sin espacios ni caracteres especiales.")]
         [Display(Name = "Número de Documento")]
         public string DNI { get; set; } = null!;
     }
 
     public class InvitadoConfirmacionViewModel
     {
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador del invitado no es válido.")]
         public int IdInvitado { get; set; }
 
         public string Nombres { get; set; } = null!; // Solo lectura en la vista

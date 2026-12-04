@@ -384,6 +384,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             model.CodigoEvento = evento.CodigoEvento;
 
             var mesasDb = await _context.Mesas
+                .Include(m => m.PlanoMesa)
                 .Where(m => m.IdEvento == id && m.Activo == true)
                 .ToListAsync();
             var invitadosDb = await _context.Invitados
@@ -487,6 +488,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                             if (m.Eliminar)
                             {
                                 mesa.Activo = false;
+                                // la mesa ya no existe, tampoco su lugar en el plano
+                                if (mesa.PlanoMesa != null) _context.PlanoMesas.Remove(mesa.PlanoMesa);
                                 continue;
                             }
 

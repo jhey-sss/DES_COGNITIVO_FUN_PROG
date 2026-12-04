@@ -147,6 +147,9 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ClienteViewModel model) // este metodo no envia modelos  y se comunica por POST
         {
+            NormalizarTextos(model);
+            await ValidarDuplicadosAsync(model, 0);
+
             if (ModelState.IsValid) //valisamos que las validaciones [ValidateAntiForgeryToken] esten bien si no, regresa la vista
             {
                 var cliente = new Cliente() // creamos un obgeto de Cliente() (el espejo de la tabla en la BD)
@@ -207,6 +210,9 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         public async Task<IActionResult> Edit(int id, ClienteViewModel model)
         {
             if (id != model.IdCliente) return NotFound();
+
+            NormalizarTextos(model);
+            await ValidarDuplicadosAsync(model, id);
             
             if ( ModelState.IsValid)
             {
@@ -214,7 +220,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                 {
                     //Cliente 
                     var cliente = await _context.Clientes.FindAsync(id); 
-                    if (cliente == null) return NotFound();
+                    if (cliente == null || !cliente.Activo) return NotFound();
 
                     //pasamos los datos nuevos al viewModel ala entidad de la bd
                     cliente.NumeroIdentidad = model.NumeroIdentidad;
@@ -287,6 +293,31 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             return RedirectToAction(nameof(Index));
 
         }
+        // el correo se guarda en minusculas y sin espacios en los extremos
+        private static void NormalizarTextos(ClienteViewModel model)
+        {
+            model.NumeroIdentidad = model.NumeroIdentidad?.Trim()!;
+            model.Nombre = model.Nombre?.Trim()!;
+            model.Correo = model.Correo?.Trim().ToLowerInvariant()!;
+            model.Telefono = model.Telefono?.Trim()!;
+        }
+
+        // no se permiten dos clientes activos con el mismo documento o el mismo correo (idActual = 0 al crear)
+        private async Task ValidarDuplicadosAsync(ClienteViewModel model, int idActual)
+        {
+            if (!string.IsNullOrEmpty(model.NumeroIdentidad)
+                && await _context.Clientes.AnyAsync(c => c.Activo && c.IdCliente != idActual && c.NumeroIdentidad == model.NumeroIdentidad))
+            {
+                ModelState.AddModelError(nameof(model.NumeroIdentidad), "Ya existe un cliente activo con este número de identidad.");
+            }
+
+            if (!string.IsNullOrEmpty(model.Correo)
+                && await _context.Clientes.AnyAsync(c => c.Activo && c.IdCliente != idActual && c.Correo == model.Correo))
+            {
+                ModelState.AddModelError(nameof(model.Correo), "Ya existe un cliente activo con este correo electrónico.");
+            }
+        }
+
         private bool ClienteExists(int id)
         {
             return _context.Clientes.Any(e => e.IdCliente == id);

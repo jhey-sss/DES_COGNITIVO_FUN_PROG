@@ -12,6 +12,9 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
     {
         private readonly GestionEventosContext _context;
 
+        // mismo limite que usan los formularios de evento y el plano de mesas
+        private const int MaximoMesasPorEvento = 300;
+
         public MesaController(GestionEventosContext context)
         {
             _context = context;
@@ -65,11 +68,16 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(MesaViewModel model)
         {
+            model.NombreMesa = string.IsNullOrWhiteSpace(model.NombreMesa) ? null : model.NombreMesa.Trim();
+
             // el numero de mesa no se puede repetir dentro del mismo evento, porque los invitados se asignan por mesa
             if (await _context.Mesas.AnyAsync(m => m.IdEvento == model.IdEvento && m.NumeroMesa == model.NumeroMesa && m.Activo == true))
             {
                 ModelState.AddModelError("NumeroMesa", "Ya existe una mesa con este número en el evento seleccionado.");
             }
+
+            // el evento tiene que existir, estar activo y no superar el maximo de mesas
+            await ValidarEventoDeMesaAsync(model, null);
 
             if (ModelState.IsValid)
             {
@@ -123,6 +131,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         {
             if (id != model.IdMesa) return NotFound();
 
+            model.NombreMesa = string.IsNullOrWhiteSpace(model.NombreMesa) ? null : model.NombreMesa.Trim();
+
             // el numero de mesa no se puede repetir dentro del mismo evento (ignoramos la propia mesa que estamos editando)
             if (await _context.Mesas.AnyAsync(m => m.IdEvento == model.IdEvento && m.NumeroMesa == model.NumeroMesa && m.Activo == true && m.IdMesa != model.IdMesa))
             {
@@ -135,6 +145,17 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                 && await _context.Invitados.AnyAsync(i => i.IdMesa == id && i.Activo == true))
             {
                 ModelState.AddModelError("IdEvento", "No puedes cambiar el evento de una mesa que ya tiene invitados asignados.");
+            }
+
+            // el evento tiene que existir, estar activo y no superar el maximo de mesas
+            await ValidarEventoDeMesaAsync(model, id);
+
+            // la capacidad no puede ser menor que los lugares que ya ocupan los invitados (invitado + acompañantes)
+            var sentados = await _context.Invitados.Where(i => i.IdMesa == id && i.Activo == true).ToListAsync();
+            int ocupados = sentados.Sum(i => 1 + (i.NumAcompañantes ?? 0));
+            if (model.Capacidad < ocupados)
+            {
+                ModelState.AddModelError("Capacidad", $"La mesa tiene {ocupados} lugares ocupados, la capacidad no puede ser menor.");
             }
 
             if (ModelState.IsValid)
@@ -187,6 +208,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
 
             // Pasamos el nombre del evento a la vista mediante ViewBag para mostrarlo al eliminar
             ViewBag.NombreEvento = mesa.IdEventoNavigation.Nombre;
+            ViewBag.InvitadosEnMesa = await _context.Invitados.CountAsync(i => i.IdMesa == mesa.IdMesa && i.Activo);
 
             return View(model);
         }
@@ -198,11 +220,14 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         {
             try
             {
-                var mesa = await _context.Mesas.FindAsync(id);
-                if (mesa == null) return NotFound();
+                var mesa = await _context.Mesas.Include(m => m.PlanoMesa).FirstOrDefaultAsync(m => m.IdMesa == id);
+                if (mesa == null || mesa.Activo == false) return NotFound();
 
                 // Borrado lógico
                 mesa.Activo = false;
+
+                // la mesa ya no existe, tampoco su lugar en el plano
+                if (mesa.PlanoMesa != null) _context.PlanoMesas.Remove(mesa.PlanoMesa);
 
                 // los invitados que estaban sentados en esta mesa quedan sin mesa asignada
                 var invitadosDeLaMesa = await _context.Invitados.Where(i => i.IdMesa == id).ToListAsync();
@@ -225,6 +250,24 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         private bool MesaExists(int id)
         {
             return _context.Mesas.Any(e => e.IdMesa == id);
+        }
+
+        // validaciones del evento elegido para la mesa (idMesaActual = null cuando se esta creando)
+        private async Task ValidarEventoDeMesaAsync(MesaViewModel model, int? idMesaActual)
+        {
+            if (model.IdEvento < 1) return; // el error de "seleccione un evento" ya lo da el modelo
+
+            if (!await _context.Eventos.AnyAsync(e => e.IdEvento == model.IdEvento && e.Activo == true))
+            {
+                ModelState.AddModelError("IdEvento", "El evento seleccionado no existe o está desactivado.");
+                return;
+            }
+
+            var cantidad = await _context.Mesas.CountAsync(m => m.IdEvento == model.IdEvento && m.Activo == true && m.IdMesa != idMesaActual);
+            if (cantidad >= MaximoMesasPorEvento)
+            {
+                ModelState.AddModelError("IdEvento", $"Un evento no puede tener más de {MaximoMesasPorEvento} mesas.");
+            }
         }
     }
 }

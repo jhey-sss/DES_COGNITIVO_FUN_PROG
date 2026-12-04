@@ -20,4 +20,6 @@ public partial class Mesa
     public virtual Evento IdEventoNavigation { get; set; } = null!;
 
     public virtual ICollection<Invitado> Invitados { get; set; } = new List<Invitado>();
+
+    public virtual PlanoMesa? PlanoMesa { get; set; }
 }

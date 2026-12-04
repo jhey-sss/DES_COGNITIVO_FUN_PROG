@@ -16,6 +16,7 @@
             <input type="submit" value="Filtrar" class="btn btn-dark" />
             <a asp-action="Index" class="btn btn-secondary">Limpiar</a>
             <a asp-action="Create" asp-route-idEvento="@ViewData["IdEventoFiltro"]" class="btn btn-success">Crear Mesa</a>
+            <a asp-controller="PlanoMesas" asp-action="Index" asp-route-idEvento="@ViewData["IdEventoFiltro"]" class="btn btn-outline-secondary">Ver plano de mesas</a>
         </p>
     </form>
 </div>
@@ -47,6 +48,7 @@
             <td>@item.Capacidad</td>
             <td><span class="badge @colorOcupacion">@ocupados / @item.Capacidad</span></td>
             <td>
+                <a asp-controller="PlanoMesas" asp-action="Index" asp-route-idEvento="@item.IdEvento" class="btn btn-outline-secondary btn-sm">Plano</a>
                 <a asp-action="Edit" asp-route-id="@item.IdMesa" class="btn btn-primary btn-sm">Editar</a>
                 <a asp-action="Delete" asp-route-id="@item.IdMesa" class="btn btn-danger btn-sm">Eliminar</a>
             </td>

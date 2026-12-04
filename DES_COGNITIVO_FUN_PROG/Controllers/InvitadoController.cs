@@ -360,9 +360,22 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         public async Task<IActionResult> Create(InvitadoAdminViewModel model)
         {
             // la mesa elegida tiene que pertenecer al mismo evento del invitado
-            if (model.IdMesa != null && !await _context.Mesas.AnyAsync(m => m.IdMesa == model.IdMesa && m.IdEvento == model.IdEvento))
+            if (model.IdMesa != null && !await _context.Mesas.AnyAsync(m => m.IdMesa == model.IdMesa && m.IdEvento == model.IdEvento && m.Activo == true))
             {
-                ModelState.AddModelError("IdMesa", "La mesa seleccionada no pertenece al evento elegido.");
+                ModelState.AddModelError("IdMesa", "La mesa seleccionada no existe o no pertenece al evento elegido.");
+            }
+
+            // el evento tiene que estar activo
+            if (!await _context.Eventos.AnyAsync(e => e.IdEvento == model.IdEvento && e.Activo == true))
+            {
+                ModelState.AddModelError("IdEvento", "El evento seleccionado no existe o está desactivado.");
+            }
+
+            // la mesa tiene que tener lugar para el invitado y sus acompañantes (model.IdInvitado = 0 cuando se esta creando)
+            if (model.IdMesa != null && ModelState.GetValidationState("IdMesa") != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
+            {
+                var errorCupo = await ValidarCupoMesaAsync(model.IdMesa.Value, 1 + model.NumAcompañantes, model.IdInvitado);
+                if (errorCupo != null) ModelState.AddModelError("IdMesa", errorCupo);
             }
 
             // no permitimos dos invitados activos con el mismo dni en un evento, porque el acceso del invitado busca por evento + dni
@@ -434,9 +447,22 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             if (id != model.IdInvitado) return NotFound();
 
             // la mesa elegida tiene que pertenecer al mismo evento del invitado
-            if (model.IdMesa != null && !await _context.Mesas.AnyAsync(m => m.IdMesa == model.IdMesa && m.IdEvento == model.IdEvento))
+            if (model.IdMesa != null && !await _context.Mesas.AnyAsync(m => m.IdMesa == model.IdMesa && m.IdEvento == model.IdEvento && m.Activo == true))
             {
-                ModelState.AddModelError("IdMesa", "La mesa seleccionada no pertenece al evento elegido.");
+                ModelState.AddModelError("IdMesa", "La mesa seleccionada no existe o no pertenece al evento elegido.");
+            }
+
+            // el evento tiene que estar activo
+            if (!await _context.Eventos.AnyAsync(e => e.IdEvento == model.IdEvento && e.Activo == true))
+            {
+                ModelState.AddModelError("IdEvento", "El evento seleccionado no existe o está desactivado.");
+            }
+
+            // la mesa tiene que tener lugar para el invitado y sus acompañantes (model.IdInvitado = 0 cuando se esta creando)
+            if (model.IdMesa != null && ModelState.GetValidationState("IdMesa") != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
+            {
+                var errorCupo = await ValidarCupoMesaAsync(model.IdMesa.Value, 1 + model.NumAcompañantes, model.IdInvitado);
+                if (errorCupo != null) ModelState.AddModelError("IdMesa", errorCupo);
             }
 
             // el dni no se puede repetir en el mismo evento (ignoramos al propio invitado que estamos editando)
@@ -579,6 +605,35 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             return Json(mesas);
         }
 
+        // devuelve un mensaje de error si la mesa no tiene lugares libres para "personas" (invitado + acompañantes), o null si cabe
+        // idInvitadoActual se excluye del conteo porque su propio lugar se esta reemplazando
+        private async Task<string?> ValidarCupoMesaAsync(int idMesa, int personas, int idInvitadoActual)
+        {
+            var mesa = await _context.Mesas.AsNoTracking().FirstOrDefaultAsync(m => m.IdMesa == idMesa && m.Activo == true);
+            if (mesa == null) return null; // la existencia de la mesa se valida aparte
+
+            var otros = await _context.Invitados
+                .Where(i => i.IdMesa == idMesa && i.Activo && i.IdInvitado != idInvitadoActual)
+                .ToListAsync();
+            int ocupados = otros.Sum(i => 1 + (i.NumAcompañantes ?? 0));
+            int libres = mesa.Capacidad - ocupados;
+
+            if (personas > libres)
+                return $"La mesa {mesa.NumeroMesa} solo tiene {Math.Max(libres, 0)} lugar(es) libre(s) y se necesitan {personas} (invitado + acompañantes).";
+
+            return null;
+        }
+
+        // nombres de los compañeros de mesa de un invitado (activos y distintos de el mismo)
+        private async Task<List<string>> CargarCompanerosAsync(Invitado invitado)
+        {
+            if (invitado.IdMesa == null) return new List<string>();
+            return await _context.Invitados
+                .Where(i => i.IdMesa == invitado.IdMesa && i.IdInvitado != invitado.IdInvitado && i.Activo == true)
+                .Select(i => i.Nombres)
+                .ToListAsync();
+        }
+
         private bool InvitadoExists(int id)
         {
             return _context.Invitados.Any(e => e.IdInvitado == id);
@@ -649,8 +704,31 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ConfirmarAsistencia(InvitadoConfirmacionViewModel model)
         {
+            // si los datos enviados no son validos volvemos a mostrar la invitacion con los errores
+            if (!ModelState.IsValid)
+            {
+                var inv = await _context.Invitados.FindAsync(model.IdInvitado);
+                if (inv == null || inv.Activo == false) return NotFound();
+                model.Nombres = inv.Nombres;
+                model.CompañerosDeMesa = await CargarCompanerosAsync(inv);
+                return View("MiInvitacion", model);
+            }
+
             var invitado = await _context.Invitados.FindAsync(model.IdInvitado);
             if (invitado == null || invitado.Activo == false) return NotFound();
+
+            // si el invitado ya tiene mesa, sus acompañantes tienen que caber en ella
+            if (invitado.IdMesa != null)
+            {
+                var errorCupo = await ValidarCupoMesaAsync(invitado.IdMesa.Value, 1 + model.NumAcompañantes, invitado.IdInvitado);
+                if (errorCupo != null)
+                {
+                    ModelState.AddModelError(nameof(model.NumAcompañantes), errorCupo);
+                    model.Nombres = invitado.Nombres;
+                    model.CompañerosDeMesa = await CargarCompanerosAsync(invitado);
+                    return View("MiInvitacion", model);
+                }
+            }
 
             // Solo permitimos modificar estos campos al invitado
             invitado.Confirmado = model.Confirmado;
