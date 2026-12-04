@@ -1,9 +1,12 @@
-﻿@model DES_COGNITIVO_FUN_PROG.Models.ViewModels.InvitadosPorEventoViewModel
+﻿@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model DES_COGNITIVO_FUN_PROG.Models.ViewModels.InvitadosPorEventoViewModel
 
 @{
     ViewData["Title"] = "Invitados del evento";
 
     // enlace de la vista del invitado (Invitado/Acceso/idEvento), la misma que usa el cliente para ingresar su dni y confirmar
+    // arma el enlace de cada pagina conservando el evento y la busqueda
+    Func<int, string?> urlPagina = p => Url.Action("PorEvento", "Invitado", new { idEvento = Model.IdEvento, buscar = Model.Busqueda, pagina = p });
     var urlFormularioCliente = Url.Action("Acceso", "Invitado", new { idEvento = Model.IdEvento });
     var urlCompletaCliente = Url.Action("Acceso", "Invitado", new { idEvento = Model.IdEvento }, Context.Request.Scheme);
 }
@@ -193,6 +196,8 @@
         }
     </tbody>
 </table>
+
+@await Html.PartialAsync("_Paginacion", PaginacionViewModel.De(Model.Invitados, urlPagina))
 
 @section Scripts {
     <script>

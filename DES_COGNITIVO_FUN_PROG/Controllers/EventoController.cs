@@ -26,7 +26,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         //editar el evento que pertenezca a un cliente
         //eliminar el evento que pertenezca a un cliente
         //barra de busqueda de un evento 
-        public async Task<IActionResult> Index(string buscar)
+        public async Task<IActionResult> Index(string buscar, int? pagina)
         {
             // Usamos Include para poder realizar una union con la tabla clientes y estados
             // Filtramos para que solo muestre los eventos activos (borrado lógico)
@@ -61,7 +61,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaEventos"] = buscar;
 
             //el metodo tolistasync pide en una lista los datos que se pide a la bd, se pide al final luego de empaquetar todo lo que deceamos pedir
-            var BuscarEvetos = await eventos.ToListAsync();
+            // orden descendente (el evento mas reciente primero) y paginado de 10 en 10
+            var BuscarEvetos = await PaginatedList<Evento>.CrearAsync(eventos.OrderByDescending(e => e.IdEvento), pagina);
 
             return View(BuscarEvetos);
         }

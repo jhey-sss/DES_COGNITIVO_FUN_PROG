@@ -1,4 +1,5 @@
-﻿using DES_COGNITIVO_FUN_PROG.Models;
+﻿using DES_COGNITIVO_FUN_PROG.Helpers;
+using DES_COGNITIVO_FUN_PROG.Models;
 using DES_COGNITIVO_FUN_PROG.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
 
         // GET: Mesa
         // idEvento es opcional: si viene, solo se muestran las mesas de ese evento
-        public async Task<IActionResult> Index(int? idEvento)
+        public async Task<IActionResult> Index(int? idEvento, int? pagina)
         {
             // Filtramos solo las mesas activas e incluimos la navegación del Evento para mostrar su nombre
             // tambien incluimos los invitados de cada mesa para mostrar cuantos lugares estan ocupados
@@ -37,10 +38,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                 consulta = consulta.Where(m => m.IdEvento == idEvento);
             }
 
-            var mesasActivas = await consulta
-                .OrderBy(m => m.IdEventoNavigation.Nombre)
-                .ThenBy(m => m.NumeroMesa)
-                .ToListAsync();
+            // orden descendente (la mesa mas reciente primero) y paginado de 10 en 10
+            var mesasActivas = await PaginatedList<Mesa>.CrearAsync(consulta.OrderByDescending(m => m.IdMesa), pagina);
 
             // lista de eventos para el filtro de la vista
             var eventosFiltro = _context.Eventos.Where(e => e.Activo == true).ToList();

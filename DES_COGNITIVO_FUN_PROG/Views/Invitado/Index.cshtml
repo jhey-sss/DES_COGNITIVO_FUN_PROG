@@ -1,7 +1,12 @@
-﻿@model List<DES_COGNITIVO_FUN_PROG.Models.ViewModels.EventoInvitadosResumenViewModel>
+﻿@using DES_COGNITIVO_FUN_PROG.Helpers
+@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model PaginatedList<DES_COGNITIVO_FUN_PROG.Models.ViewModels.EventoInvitadosResumenViewModel>
 
 @{
     ViewData["Title"] = "Invitados por evento";
+
+    // arma el enlace de cada pagina conservando la busqueda
+    Func<int, string?> urlPagina = p => Url.Action("Index", "Invitado", new { buscar = ViewData["BusquedaInvitado"], pagina = p });
 }
 
 <h1>Invitados por Evento</h1>
@@ -56,6 +61,10 @@
                 </div>
             </div>
         }
+    </div>
+
+    <div class="mt-4">
+        @await Html.PartialAsync("_Paginacion", PaginacionViewModel.De(Model, urlPagina))
     </div>
 }
 else

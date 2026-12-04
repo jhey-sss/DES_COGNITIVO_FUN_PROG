@@ -1,7 +1,12 @@
-﻿@model IEnumerable<DES_COGNITIVO_FUN_PROG.Models.Mesa>
+﻿@using DES_COGNITIVO_FUN_PROG.Helpers
+@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model PaginatedList<DES_COGNITIVO_FUN_PROG.Models.Mesa>
 
 @{
     ViewData["Title"] = "Mesas";
+
+    // arma el enlace de cada pagina conservando el filtro por evento
+    Func<int, string?> urlPagina = p => Url.Action("Index", "Mesa", new { idEvento = ViewData["IdEventoFiltro"], pagina = p });
 }
 
 <h1>Mesas</h1>
@@ -63,3 +68,5 @@ else
 }
     </tbody>
 </table>
+
+@await Html.PartialAsync("_Paginacion", PaginacionViewModel.De(Model, urlPagina))

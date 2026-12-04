@@ -29,7 +29,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         // GET: Invitado
         // ahora el index no muestra todos los invitados mezclados, sino la lista de eventos con el resumen de sus invitados
         // al presionar un evento se va a la lista de invitados unicamente de ese evento (PorEvento)
-        public async Task<IActionResult> Index(string? buscar)
+        public async Task<IActionResult> Index(string? buscar, int? pagina)
         {
             // solo eventos activos (borrado logico), la consulta aun no se envia a la bd
             var eventos = _context.Eventos.Where(e => e.Activo == true);
@@ -44,8 +44,9 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaInvitado"] = buscar;
 
             // armamos el resumen de cada evento con el conteo de sus invitados activos y confirmados
-            var resumenEventos = await eventos
-                .OrderBy(e => e.Fecha)
+            // orden descendente (el evento mas reciente primero) y paginado de 10 en 10
+            var resumenEventos = await PaginatedList<EventoInvitadosResumenViewModel>.CrearAsync(eventos
+                .OrderByDescending(e => e.IdEvento)
                 .Select(e => new EventoInvitadosResumenViewModel
                 {
                     IdEvento = e.IdEvento,
@@ -57,15 +58,14 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                     NombreCliente = e.IdClienteNavigation.Nombre,
                     TotalInvitados = e.Invitados.Count(i => i.Activo == true),
                     TotalConfirmados = e.Invitados.Count(i => i.Activo == true && i.Confirmado == true)
-                })
-                .ToListAsync();
+                }), pagina);
 
             return View(resumenEventos);
         }
 
         // GET: Invitado/PorEvento?idEvento=1
         // lista unicamente los invitados de un evento, desde aqui se hace el crud completo, se exporta a excel y se abre el formulario del cliente
-        public async Task<IActionResult> PorEvento(int? idEvento, string? buscar)
+        public async Task<IActionResult> PorEvento(int? idEvento, string? buscar, int? pagina)
         {
             if (idEvento == null) return NotFound();
 
@@ -80,7 +80,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             var todosLosInvitados = await _context.Invitados
                 .Include(i => i.IdMesaNavigation)
                 .Where(i => i.IdEvento == idEvento && i.Activo == true)
-                .OrderBy(i => i.Nombres)
+                .OrderByDescending(i => i.IdInvitado) // el invitado mas reciente primero
                 .ToListAsync();
 
             var confirmados = todosLosInvitados.Where(i => i.Confirmado).ToList();
@@ -100,7 +100,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
                 PersonasConfirmadas = confirmados.Count + confirmados.Sum(i => i.NumAcompañantes ?? 0),
                 Busqueda = buscar,
                 // la barra de busqueda solo filtra la tabla, los contadores de arriba se mantienen
-                Invitados = AplicarBusqueda(todosLosInvitados, buscar)
+                // paginado de 10 en 10 sobre el resultado de la busqueda
+                Invitados = PaginatedList<Invitado>.Crear(AplicarBusqueda(todosLosInvitados, buscar), pagina)
             };
 
             return View(model);

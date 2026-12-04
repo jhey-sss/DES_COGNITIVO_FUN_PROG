@@ -1,4 +1,11 @@
-﻿@model List<DES_COGNITIVO_FUN_PROG.Models.Evento>
+﻿@using DES_COGNITIVO_FUN_PROG.Helpers
+@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model PaginatedList<DES_COGNITIVO_FUN_PROG.Models.Evento>
+
+@{
+    // arma el enlace de cada pagina conservando la busqueda
+    Func<int, string?> urlPagina = p => Url.Action("Index", "Evento", new { buscar = ViewData["BusquedaEventos"], pagina = p });
+}
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -90,6 +97,8 @@
             </div>
         </div>
     </div>
+
+    @await Html.PartialAsync("_Paginacion", PaginacionViewModel.De(Model, urlPagina))
 </div>
 
 @section Scripts {

@@ -1,0 +1,46 @@
+@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model PaginacionViewModel
+
+@* barra de paginacion reutilizable: conserva la busqueda y los demas filtros al cambiar de pagina *@
+@if (Model.TotalRegistros > 0)
+{
+    int desde = (Model.PaginaActual - 1) * Model.TamanoPagina + 1;
+    int hasta = Math.Min(Model.PaginaActual * Model.TamanoPagina, Model.TotalRegistros);
+
+    // ventana de hasta 5 numeros de pagina alrededor de la actual
+    int inicio = Math.Max(1, Model.PaginaActual - 2);
+    int fin = Math.Min(Model.TotalPaginas, inicio + 4);
+    inicio = Math.Max(1, fin - 4);
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+        <small class="text-muted">Mostrando @desde-@hasta de @Model.TotalRegistros registros</small>
+
+        @if (Model.TotalPaginas > 1)
+        {
+            <nav aria-label="Paginación">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.PaginaActual == 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Model.Url(1)" aria-label="Primera">&laquo;</a>
+                    </li>
+                    <li class="page-item @(Model.PaginaActual == 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Model.Url(Model.PaginaActual - 1)">Anterior</a>
+                    </li>
+
+                    @for (int p = inicio; p <= fin; p++)
+                    {
+                        <li class="page-item @(p == Model.PaginaActual ? "active" : "")">
+                            <a class="page-link" href="@Model.Url(p)">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PaginaActual == Model.TotalPaginas ? "disabled" : "")">
+                        <a class="page-link" href="@Model.Url(Model.PaginaActual + 1)">Siguiente</a>
+                    </li>
+                    <li class="page-item @(Model.PaginaActual == Model.TotalPaginas ? "disabled" : "")">
+                        <a class="page-link" href="@Model.Url(Model.TotalPaginas)" aria-label="Última">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

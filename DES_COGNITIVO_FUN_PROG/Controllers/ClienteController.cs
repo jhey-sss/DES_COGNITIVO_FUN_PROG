@@ -1,5 +1,6 @@
 ﻿using AspNetCoreGeneratedDocument;
 using ClosedXML.Excel;
+using DES_COGNITIVO_FUN_PROG.Helpers;
 using DES_COGNITIVO_FUN_PROG.Models;
 using DES_COGNITIVO_FUN_PROG.Models.ViewModels;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -22,7 +23,7 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
         {
             _context = Context;
         }
-        public async Task<IActionResult> Index( string? buscar) //buscar busca el usuario que nosotros agregemos    // una funcion publica que envia a traves de IActionsResult via GET por defecto a Index de la vista
+        public async Task<IActionResult> Index(string? buscar, int? pagina) //buscar busca el usuario que nosotros agregemos    // una funcion publica que envia a traves de IActionsResult via GET por defecto a Index de la vista
         {
 
 
@@ -43,7 +44,8 @@ namespace DES_COGNITIVO_FUN_PROG.Controllers
             ViewData["BusquedaActual"] = buscar;
 
             //enviamos la peticion a la base de datos a traves del metodo asincronico implementado
-            var ClientesFiltrados = await consulta.ToListAsync();
+            // orden descendente (el cliente mas reciente primero) y paginado de 10 en 10
+            var ClientesFiltrados = await PaginatedList<Cliente>.CrearAsync(consulta.OrderByDescending(c => c.IdCliente), pagina);
 
             
             return View(ClientesFiltrados); // aqui se manda los clientes de la base de datos a la vista index de este controlador

@@ -1,4 +1,11 @@
-﻿@model List<DES_COGNITIVO_FUN_PROG.Models.Cliente>
+﻿@using DES_COGNITIVO_FUN_PROG.Helpers
+@using DES_COGNITIVO_FUN_PROG.Models.ViewModels
+@model PaginatedList<DES_COGNITIVO_FUN_PROG.Models.Cliente>
+
+@{
+    // arma el enlace de cada pagina conservando la busqueda
+    Func<int, string?> urlPagina = p => Url.Action("Index", "Cliente", new { buscar = ViewData["BusquedaActual"], pagina = p });
+}
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-end mb-4">
@@ -12,7 +19,7 @@
         <form asp-controller="Cliente" asp-action="Index">
            
             <p>
-                Buscar: <input type="text" name="buscar" value="@ViewData["BusquedaEventos"]" class="form-text" placeholder="ej. Juan..." />
+                Buscar: <input type="text" name="buscar" value="@ViewData["BusquedaActual"]" class="form-text" placeholder="ej. Juan..." />
                 <input type="submit" value="Buscar" class="btn btn-dark" />
                 <a asp-controller="Cliente" asp-action="Index" class="btn btn-secondary">Limpiar</a>
                 <button type="submit" formaction="@Url.Action("ExportarExel", "Evento")" class="btn btn-success">
@@ -72,4 +79,6 @@
             </div>
         </div>
     </div>
+
+    @await Html.PartialAsync("_Paginacion", PaginacionViewModel.De(Model, urlPagina))
 </div>

@@ -1,4 +1,5 @@
 ﻿using System;
+using DES_COGNITIVO_FUN_PROG.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -129,6 +130,6 @@ namespace DES_COGNITIVO_FUN_PROG.Models.ViewModels
         public int PersonasConfirmadas { get; set; } // invitados confirmados + sus acompañantes
 
         public string? Busqueda { get; set; }
-        public List<Invitado> Invitados { get; set; } = new List<Invitado>();
+        public PaginatedList<Invitado> Invitados { get; set; } = new PaginatedList<Invitado>(new List<Invitado>(), 0, 1, PaginatedList<Invitado>.TamanoPaginaPorDefecto);
     }
 }
